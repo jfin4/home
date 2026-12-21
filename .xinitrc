@@ -7,6 +7,7 @@
 export QT_QPA_PLATFORMTHEME=qt6ct
 export SAL_USE_VCLPLUGIN=qt6
 
+setxkbmap -option lv3:ralt_switch # setup in .dwm_config.h, .keyd_default
 xrdb ~/.Xresources
 xset -b
 dunst &
@@ -33,19 +34,6 @@ while true; do
   xsetroot -name "$(print-status)"
   sleep 60
 done &
-
-# keyd layout indicator
-if command -v keyd > /dev/null; then
-  keyd_layout=/run/keyd-layout
-  sudo install -m 666 /dev/null "$keyd_layout"
-  while read -r line; do
-    if [[ $line == /* ]]; then
-      [[ $line == /xwin ]] && echo > $keyd_layout
-      [[ $line == /tmux ]] && echo tmux > $keyd_layout
-      xsetroot -name "$(print-status)"
-    fi
-  done < <(keyd listen) &
-fi
 
 # window manager, restarts on quit
 while true; do

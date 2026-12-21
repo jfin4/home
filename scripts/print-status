@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 
-# Prints the status bar text: keyboard layout, bluetooth devices, vpn, date and
+# Prints the status bar text: bluetooth devices, vpn, date and
 # time. Called by ~/.xinitrc, and by scripts that change any of these.
 
 # settings -------------------------------------------------------------
@@ -13,17 +13,10 @@ devices=(XM3)
 
 main() {
   printf '%s%s%s%s%s\n' \
-    "$(print_layout)" \
     "$(print_bluetooth)" \
     "$(print_vpn)" \
     "$(print_date)" \
     "$(date +%H%M)"
-}
-
-# written by the keyd loop in ~/.xinitrc, empty for the default layout
-print_layout() {
-  [[ -r /run/keyd-layout ]] || return
-  printf '%s%s' "$(< /run/keyd-layout)" "$separator"
 }
 
 print_bluetooth() {
