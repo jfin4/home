@@ -31,10 +31,6 @@
   default = simple
   autoSetupRemote = true
   followTags = true
-
-[status]
-  showUntrackedFiles = no
-
 [tag]
   sort = version:refname
 

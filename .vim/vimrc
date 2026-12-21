@@ -57,7 +57,7 @@ set tabstop=2
 
 set breakindent
 set breakindentopt=shift:0
-set formatoptions=qlcjnr
+set formatoptions=tqlcjnr
 set linebreak
 set showbreak=+++\ 
 set textwidth=78
