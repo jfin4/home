@@ -1,33 +1,112 @@
 #!/usr/bin/env bash
 
 # Updates aur packages cloned in ~/software, rebuilding those with changes.
+# dwm is built from a local branch, which upstream changes are merged into.
 
 # settings -------------------------------------------------------------
 
 # may include non-aur subdirs
-dir=$HOME/software
+software_dir=$HOME/software
+
+dwm_package=dwm
+dwm_branch=patched
+dwm_upstream=origin/master
 
 # main -----------------------------------------------------------------
 
-for package_dir in "$dir"/*; do
-  package=${package_dir##*/}
+main() {
+  local package_dir
+  for package_dir in "$software_dir"/*/; do
+    # subshell, so cd doesn't leak between packages
+    (cd "$package_dir" && update_package)
+  done
+}
 
-  # dwm is built from local config, see the sod alias in ~/.zshrc
-  [[ $package == *dwm* ]] && continue
+# all functions below run inside the package dir
 
-  # skip non aur
-  [[ -f $package_dir/PKGBUILD ]] || continue
+update_package() {
+  is_aur_package || return 0
+  get_changes || return 0
+  build_package
+}
 
-  # captured before grep, so a failed pull isn't taken for an update
-  result=$(git -C "$package_dir" pull) ||
-    { echo "$package: pull failed" >&2; continue; }
-  grep -q 'up to date' <<< "$result" && continue
+# succeeds only if there is something new to build
+get_changes() {
+  if [[ $(package_name) == "$dwm_package" ]]; then
+    merge_upstream
+  else
+    pull_upstream
+  fi
+}
 
-  printf '\n%s\n' "$package"
-  makepkg \
-    --clean \
-    --syncdeps \
-    --install \
-    --noconfirm \
-    --dir "$package_dir"
-done
+build_package() {
+  printf '\n%s\n' "$(package_name)"
+  makepkg --clean --syncdeps --install --noconfirm
+}
+
+# regular packages -----------------------------------------------------
+
+pull_upstream() {
+  local old_head
+  old_head=$(git rev-parse HEAD)
+  git pull --quiet || { warn "pull failed"; return 1; }
+  [[ $(git rev-parse HEAD) != "$old_head" ]]
+}
+
+# dwm ------------------------------------------------------------------
+
+merge_upstream() {
+  is_ready_to_merge || return
+  git fetch --quiet origin || { warn "fetch failed"; return 1; }
+  has_upstream_changes || return
+  git merge --no-edit "$dwm_upstream" || resolve_conflicts || abort_merge
+}
+
+is_ready_to_merge() {
+  [[ $(git branch --show-current) == "$dwm_branch" ]] ||
+    { warn "not on $dwm_branch, skipped"; return 1; }
+  ! git rev-parse -q --verify MERGE_HEAD > /dev/null ||
+    { warn "merge already in progress, finish it first"; return 1; }
+}
+
+has_upstream_changes() {
+  ! git merge-base --is-ancestor "$dwm_upstream" HEAD
+}
+
+# commits only if vim exits cleanly and no conflict markers remain
+resolve_conflicts() {
+  local files
+  mapfile -t files < <(git diff --name-only --diff-filter=U)
+  (( ${#files[@]} )) || return
+
+  vim '+/<<<<<<<' -- "${files[@]}" &&
+    ! has_conflict_markers "${files[@]}" &&
+    git add -- "${files[@]}" &&
+    git commit --no-edit
+}
+
+has_conflict_markers() {
+  grep -qE '^(<{7}|>{7})' -- "$@"
+}
+
+abort_merge() {
+  git merge --abort 2> /dev/null
+  warn "merge not completed, rerun to try again"
+  return 1
+}
+
+# helpers --------------------------------------------------------------
+
+is_aur_package() {
+  [[ -e PKGBUILD ]]
+}
+
+package_name() {
+  echo "${PWD##*/}"
+}
+
+warn() {
+  echo "$(package_name): $*" >&2
+}
+
+main

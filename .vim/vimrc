@@ -72,6 +72,11 @@ function! SetFoldText()
 endfunction
 set foldtext=SetFoldText()
 
+" spellcheck -----------------------------------------------------------
+set spellcapcheck=
+nnoremap <silent> <leader>s :let g:spellpum = 1<CR>ea<C-x>s
+autocmd CompleteDone * if get(g:, 'spellpum') | let g:spellpum = 0 | stopinsert | endif
+
 " maps -----------------------------------------------------------------
 
 nnoremap <cr> :write<cr>
@@ -81,6 +86,7 @@ tnoremap :: <c-w>:
 nnoremap <leader>n /\<=expand('<cword>')<cr>\><cr>
 nnoremap j gj
 nnoremap k gk
+inoremap <expr> <CR> pumvisible() ? "\<C-y>" : "\<CR>"
 
 " functions and commands -----------------------------------------------
 
