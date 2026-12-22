@@ -7,7 +7,7 @@
 export QT_QPA_PLATFORMTHEME=qt6ct
 export SAL_USE_VCLPLUGIN=qt6
 
-setxkbmap -option lv3:ralt_switch # setup in .dwm_config.h, .keyd_default
+setxkbmap -option lv3:ralt_switch # setup in .dwm-config.h, .keyd-default
 xrdb ~/.Xresources
 xset -b
 dunst &
