@@ -36,6 +36,33 @@ local({
 
   .env$`%nin%` <- Negate(`%in%`)
 
+  # returns a file from the shared resources folder, cached in the project.
+  # paths are relative to RESOURCES_DIR, which can differ between machines
+  .env$read_input <- function(path, cache_dir = ".Rcache") {
+    root <- Sys.getenv("RESOURCES_DIR", "~/resources")
+    full_path <- if (fs::is_absolute_path(path)) path else fs::path(root, path)
+    if (!fs::file_exists(full_path)) {
+      stop("input not found: ", full_path, call. = FALSE)
+    }
+
+    # named by path, so another version of a file never matches this cache
+    cache_name <- stringr::str_replace_all(path, "/", "__")
+    cache_path <- fs::path(cache_dir, stringr::str_c(cache_name, ".rds"))
+    input_time <- file.mtime(full_path)
+
+    # the cache is given the input's time, so any other time means it is stale
+    # or was only partly written
+    cache_age <- abs(as.numeric(file.mtime(cache_path)) - as.numeric(input_time))
+    if (!is.na(cache_age) && cache_age < 1) return(readRDS(cache_path))
+
+    object <- read(full_path)
+    fs::dir_create(cache_dir)
+    saveRDS(object, cache_path)
+    Sys.setFileTime(cache_path, input_time)
+    object
+  }
+
+  # older scripts use this. new ones use read_input()
   .env$get_input <- function(input, cache_dir = ".Rcache") {
 
     # sort files
@@ -63,7 +90,8 @@ local({
     # read
     if (length(input_to_read) > 0) {
       purrr::iwalk(input_to_read, \(x, idx) {
-        object <- read(x, idx)
+        object <- read(x)
+        assign(idx, object, envir = .GlobalEnv)
         saveRDS(object, fs::path(cache_dir, stringr::str_c(idx, ".rds")))
       })
       cat("\nread:", names(input_to_read), sep = "\n")
@@ -105,7 +133,7 @@ local({
     )
   }
 
-  read <- function(path, name) {
+  read <- function(path) {
     ext <- fs::path_ext(stringr::str_to_lower(path))
     if (stringr::str_detect(ext, "xls")) {
       object <- path |>
@@ -131,7 +159,6 @@ local({
                         trim_ws = TRUE,
                         progress = FALSE)
     }
-    assign(name, object, envir = .GlobalEnv)
     return(object)
   }
 

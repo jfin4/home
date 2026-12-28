@@ -4,5 +4,6 @@ snippet task
 	${2:`matchstr(getline(line('.') - 1), '^[# ]*\\d\\{8}, \\d\\{4}, \\zs\\d\\{4}')`}, \
 	${3:hhmm}, \
 	${4:w}, \
-	${5:<description>}$0
+	${5}
+	$0
 

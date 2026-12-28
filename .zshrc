@@ -281,6 +281,11 @@ case $OSTYPE in
             export HOST
             exec startx
         fi
+        # attach to tmux when connecting over ssh
+        if [[ -o interactive && -t 0 && -n $SSH_CONNECTION && -z $TMUX ]] &&
+          (( $+commands[tmux] )); then
+          tmux attach 2>/dev/null
+        fi
         ;;
     msys*|cygwin*)
         # autohotkey
